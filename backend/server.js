@@ -5,6 +5,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { syncBuiltinESMExports } from 'module';
 
 dotenv.config();
 
@@ -16,8 +17,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Serve static React build — same-origin so CORS not needed for frontend
-const FRONTEND_DIST = path.join(__dirname, '..', 'frontend', 'dist');
-app.use(express.static(FRONTEND_DIST));
+
 app.use(express.json());
 app.use(cors()); // still needed if you call the API from external tools
 
@@ -196,11 +196,6 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
-// SPA catch-all — any non-API route serves React's index.html
-app.get('*', (req, res) => {
-  res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
-});
 
-app.listen(PORT, () => {
-  console.log(`Portfolio running on http://localhost:${PORT}`);
-});
+
+export default app;
