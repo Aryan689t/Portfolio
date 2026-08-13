@@ -66,32 +66,62 @@ function App() {
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'skills', label: 'Skills' },
-    { id: 'work', label: 'Work' },
+    { id: 'work', label: 'Projects' },
     { id: 'journey', label: 'Journey' },
     { id: 'contact', label: 'Contact' }
   ];
 
   // Active Section Tracker on Scroll
   useEffect(() => {
+    let animationFrame;
+
     const handleScroll = () => {
-      // Track the section at the reader's focal point instead of relying on
-      // the bottom of a section. This also works reliably for the final section.
-      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
+      const headerOffset = 80;
+      const scrollRoot = document.scrollingElement || document.documentElement;
+      const scrollTop = scrollRoot.scrollTop;
+      const viewportHeight = scrollRoot.clientHeight;
+      const scrollPosition = scrollTop + headerOffset + (viewportHeight - headerOffset) * 0.35;
       let currentSection = navItems[0].id;
 
       for (const item of navItems) {
         const el = document.getElementById(item.id);
-        if (el && scrollPosition >= el.offsetTop - 80) {
+        const sectionTop = el ? el.getBoundingClientRect().top + scrollTop : 0;
+        if (el && scrollPosition >= sectionTop) {
           currentSection = item.id;
         }
       }
 
-      setActiveSection(currentSection);
+      // The last section may be shorter than the viewport. Its top can then
+      // remain below the focal point even at the maximum scroll position.
+      // Use the actual scrolling element for both visibility and scroll-end.
+      const lastItem = navItems[navItems.length - 1];
+      const lastSection = document.getElementById(lastItem.id);
+      const lastSectionBounds = lastSection?.getBoundingClientRect();
+      const isLastSectionVisible = lastSectionBounds
+        && lastSectionBounds.top <= viewportHeight - headerOffset
+        && lastSectionBounds.bottom > headerOffset;
+      const isAtScrollEnd = scrollTop >= scrollRoot.scrollHeight - viewportHeight - 1;
+
+      if (lastSection && (isLastSectionVisible || isAtScrollEnd)) {
+        currentSection = lastItem.id;
+      }
+
+      setActiveSection((previousSection) => previousSection === currentSection ? previousSection : currentSection);
+    };
+
+    const requestScrollUpdate = () => {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = requestAnimationFrame(handleScroll);
     };
 
     handleScroll();
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', requestScrollUpdate, { passive: true });
+    window.addEventListener('resize', requestScrollUpdate);
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      window.removeEventListener('scroll', requestScrollUpdate);
+      window.removeEventListener('resize', requestScrollUpdate);
+    };
   }, []);
 
   // Fetch GitHub Projects and Leetcode Stats
@@ -182,20 +212,21 @@ function App() {
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center cursor-pointer" onClick={() => handleNavClick('home')}>
             <span className="font-display font-extrabold text-xl tracking-tight text-white flex items-center gap-1">
-              TATHAGAT<span className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_8px_#a855f7]"></span>
+              TATHAGAT
             </span>
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden md:flex items-center gap-1.5 bg-slate-950/40 p-1 rounded-full border border-white/5">
+          <nav className="hidden md:flex items-center gap-1 bg-slate-950/40 p-1 rounded-full border border-white/5">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleNavClick(item.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 ${
+                aria-current={activeSection === item.id ? 'page' : undefined}
+                className={`inline-flex h-8 items-center justify-center rounded-full border border-transparent px-4 text-xs font-semibold tracking-wide transition-colors duration-200 ease-out ${
                   activeSection === item.id 
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg shadow-purple-500/20' 
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    ? 'border-violet-400/20 bg-violet-500/10 text-violet-100 shadow-[0_0_12px_rgba(139,92,246,0.12)]'
+                    : 'text-slate-400 hover:border-white/10 hover:bg-white/5 hover:text-slate-200'
                 }`}
               >
                 {item.label}
@@ -203,13 +234,13 @@ function App() {
             ))}
           </nav>
 
-          {/* Contact Trigger (Desktop) */}
+          {/* Resume Trigger (Desktop) */}
           <div className="hidden md:block">
             <button 
               onClick={() => handleNavClick('contact')}
               className="bg-white/5 hover:bg-white/10 px-4 py-2 rounded-lg text-xs font-bold border border-white/10 hover:border-purple-500/30 transition-all duration-300"
             >
-              Resume / Contact
+              Resume
             </button>
           </div>
 
@@ -235,10 +266,11 @@ function App() {
                 <button
                   key={item.id}
                   onClick={() => handleNavClick(item.id)}
-                  className={`text-left py-2.5 px-4 rounded-lg text-sm font-semibold tracking-wide transition-all duration-200 ${
+                  aria-current={activeSection === item.id ? 'page' : undefined}
+                  className={`flex min-h-10 w-full items-center rounded-lg border border-transparent px-4 py-2.5 text-left text-sm font-semibold tracking-wide transition-colors duration-200 ease-out ${
                     activeSection === item.id 
-                      ? 'bg-gradient-to-r from-blue-600/35 to-purple-600/35 text-white border-l-2 border-purple-500' 
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    ? 'border-violet-400/20 bg-violet-500/10 text-violet-100 shadow-[0_0_12px_rgba(139,92,246,0.1)]'
+                      : 'text-slate-400 hover:border-white/10 hover:bg-white/5 hover:text-slate-200'
                   }`}
                 >
                   {item.label}
@@ -248,7 +280,7 @@ function App() {
                 onClick={() => handleNavClick('contact')}
                 className="mt-2 w-full bg-gradient-to-r from-blue-600 to-purple-600 py-3 rounded-lg text-xs font-bold text-center"
               >
-                Resume & Contact
+                Resume
               </button>
             </motion.div>
           )}
@@ -261,16 +293,6 @@ function App() {
         {/* HERO SECTION */}
         <section id="home" className="min-h-[85vh] flex flex-col justify-center py-20 relative">
           <div className="max-w-3xl space-y-6 text-left">
-            <motion.div 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 bg-purple-500/10 px-3.5 py-1.5 rounded-full border border-purple-500/20"
-            >
-              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
-              <span className="text-[10px] sm:text-xs font-bold tracking-widest text-purple-300 uppercase">Available for Work & Collabs</span>
-            </motion.div>
-
             <motion.h1 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -342,32 +364,36 @@ function App() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {skills.map((skill, index) => (
-              <motion.div
-                key={skill.name}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-                className="glass-panel p-5 rounded-xl border border-white/5 flex flex-col justify-between h-36 group glow-hover-teal transition-all duration-300"
-              >
-                <div className="flex items-center justify-between">
-                  <div className={`p-2.5 rounded-lg bg-gradient-to-br ${skill.color} text-white`}>
-                    <SkillIcon name={skill.icon} className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-500 tracking-wider uppercase">{skill.category}</span>
+          <div className="space-y-10">
+            {['Programming Languages', 'Frontend', 'Backend'].map((category) => (
+              <div key={category}>
+                <h3 className="mb-4 text-xs font-mono font-bold uppercase tracking-[0.18em] text-slate-500">{category}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {skills.filter((skill) => skill.category === category).map((skill, index) => (
+                    <motion.div
+                      key={skill.name}
+                      initial={{ opacity: 0, y: 15 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.4, delay: index * 0.05 }}
+                      className="glass-panel p-5 rounded-xl border border-white/5 flex flex-col justify-between h-36 group glow-hover-teal transition-all duration-300"
+                    >
+                      <div className={`w-fit p-2.5 rounded-lg bg-gradient-to-br ${skill.color} text-white`}>
+                        <SkillIcon name={skill.icon} className="w-5 h-5" />
+                      </div>
+                      <div className="text-left">
+                        <h4 className="font-display font-bold text-lg text-white group-hover:text-teal-400 transition-colors">{skill.name}</h4>
+                      </div>
+                    </motion.div>
+                  ))}
                 </div>
-                <div className="text-left">
-                  <h3 className="font-display font-bold text-lg text-white group-hover:text-teal-400 transition-colors">{skill.name}</h3>
-                </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </section>
 
         {/* PROJECTS SECTION */}
-        <section id="work" className="py-20 border-t border-slate-900">
+        <section id="work" className="pt-20 pb-10 sm:pb-12 border-t border-slate-900">
           <div className="text-left space-y-2 mb-12">
             <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-white">
               Featured <span className="text-gradient">Projects</span>
@@ -509,75 +535,62 @@ function App() {
         </section>
 
         {/* JOURNEY SECTION */}
-        <section id="journey" className="py-20 border-t border-slate-900">
-          <div className="text-left space-y-2 mb-12">
+        <section id="journey" className="pt-10 pb-16 sm:pt-12 sm:pb-20 border-t border-slate-900">
+          <div className="text-left space-y-2 mb-10 sm:mb-12">
             <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-white">
               The <span className="text-gradient">Journey</span>
             </h2>
             <p className="text-slate-400 text-sm max-w-md">
-              Proof of initiative and structural progression — showing daily dedication to software mastery.
+              Learn, build, understand, integrate, and grow into an engineer.
             </p>
           </div>
 
           {/* Chronological Timeline */}
-          <div className="relative border-l border-slate-800 ml-4 md:ml-6 space-y-12 text-left">
-            
-            {/* Step 1 */}
+          <div className="relative border-l border-slate-800 ml-4 md:ml-6 space-y-12 sm:space-y-14 text-left">
             <div className="relative pl-8 md:pl-10">
-              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-purple-500 text-purple-400">
-                <FileCode size={14} />
-              </span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono text-purple-300 font-bold bg-purple-950/40 px-2 py-0.5 rounded border border-purple-500/10">STAGE 1: FOUNDATIONS</span>
-                <h3 className="font-display font-bold text-xl text-white">JS Foundations &amp; Micro-Projects</h3>
-                <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-                  Built and shipped several interactive web projects to establish clean DOM manipulation, event-driven architecture, and browser state management (task manager, quiz sites, and attendance calculators) before moving to full-stack logic.
-                </p>
+              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-purple-500 text-purple-400"><FileCode size={14} /></span>
+              <div className="space-y-3">
+                <p className="font-mono text-sm font-semibold text-purple-300">Stage 1</p>
+                <h3 className="font-display text-2xl font-bold text-white sm:text-[26px]">Web Foundations</h3>
+                <p className="max-w-3xl text-base leading-7 text-slate-400 sm:text-lg">Started with the fundamentals of the web, building small interactive projects while learning HTML, CSS, JavaScript, DOM manipulation, events, and browser APIs. Focused on understanding how things work before moving into frameworks.</p>
               </div>
             </div>
 
-            {/* Step 2 */}
             <div className="relative pl-8 md:pl-10">
-              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-blue-500 text-blue-400">
-                <Terminal size={14} />
-              </span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono text-blue-300 font-bold bg-blue-950/40 px-2 py-0.5 rounded border border-blue-500/10">STAGE 2: ALGORITHMIC RIGOR</span>
-                <h3 className="font-display font-bold text-xl text-white">Striver's A2Z DSA Sheet</h3>
-                <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-                  Currently executing Striver's A2Z Roadmap to solidify data structures and algorithms. Actively solving core problems covering arrays, trees, dynamic programming, and complexity reduction.
-                </p>
+              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-blue-500 text-blue-400"><Atom size={14} /></span>
+              <div className="space-y-3">
+                <p className="font-mono text-sm font-semibold text-blue-300">Stage 2</p>
+                <h3 className="font-display text-2xl font-bold text-white sm:text-[26px]">Frontend Engineering</h3>
+                <p className="max-w-3xl text-base leading-7 text-slate-400 sm:text-lg">Moved from vanilla JavaScript into React, learning components, props, state, hooks, routing, reusable UI, and application structure. Built projects to turn concepts into working interfaces rather than just following tutorials.</p>
               </div>
             </div>
 
-            {/* Step 3 */}
             <div className="relative pl-8 md:pl-10">
-              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-teal-500 text-teal-400">
-                <Cpu size={14} />
-              </span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono text-teal-300 font-bold bg-teal-950/40 px-2 py-0.5 rounded border border-teal-500/10">STAGE 3: HARDWARE &amp; NETWORKS</span>
-                <h3 className="font-display font-bold text-xl text-white">Maker Challenge '26 (SRM)</h3>
-                <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-                  Designed the **Smart Waste Overflow Alert Network** concept. Engineered the linkage of ultrasonic IoT nodes to monitor fills, paired with server-side route optimization algorithms to speed up waste management collection.
-                </p>
+              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-teal-500 text-teal-400"><Server size={14} /></span>
+              <div className="space-y-3">
+                <p className="font-mono text-sm font-semibold text-teal-300">Stage 3</p>
+                <h3 className="font-display text-2xl font-bold text-white sm:text-[26px]">Backend &amp; APIs</h3>
+                <p className="max-w-3xl text-base leading-7 text-slate-400 sm:text-lg">Started building beyond the browser with Node.js and Express. Learned HTTP, routing, middleware, controllers, REST APIs, filesystem operations, and backend architecture, with databases becoming the next step toward persistent applications.</p>
               </div>
             </div>
 
-            {/* Step 4 */}
             <div className="relative pl-8 md:pl-10">
-              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-amber-500 text-amber-400">
-                <Server size={14} />
-              </span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono text-amber-300 font-bold bg-amber-950/40 px-2 py-0.5 rounded border border-amber-500/10">STAGE 4: SYSTEMS ARCHITECT</span>
-                <h3 className="font-display font-bold text-xl text-white">Full-Stack Portals</h3>
-                <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-                  Creating integrated web systems and this portfolio. Focusing on caching client proxies, security middleware, and state sync databases to deliver optimized developer architectures.
-                </p>
+              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-amber-500 text-amber-400"><Layers size={14} /></span>
+              <div className="space-y-3">
+                <p className="font-mono text-sm font-semibold text-amber-300">Stage 4</p>
+                <h3 className="font-display text-2xl font-bold text-white sm:text-[26px]">Full-Stack Development</h3>
+                <p className="max-w-3xl text-base leading-7 text-slate-400 sm:text-lg">Began connecting frontend and backend into complete applications. Focused on authentication, APIs, database integration, state management, Git/GitHub, deployment, and writing code that is structured to grow beyond a single project.</p>
               </div>
             </div>
 
+            <div className="relative pl-8 md:pl-10">
+              <span className="absolute -left-3.5 top-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-900 border-2 border-rose-500 text-rose-400"><Cpu size={14} /></span>
+              <div className="space-y-3">
+                <p className="font-mono text-sm font-semibold text-rose-300">Stage 5</p>
+                <h3 className="font-display text-2xl font-bold text-white sm:text-[26px]">Software Engineering</h3>
+                <p className="max-w-3xl text-base leading-7 text-slate-400 sm:text-lg">Expanding beyond simply building websites. Developing problem-solving skills through DSA, contributing to real repositories, improving Git/GitHub workflows, and learning how production software is designed, reviewed, tested, and maintained.</p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -712,6 +725,12 @@ function App() {
 
       {/* Footer */}
       <footer className="border-t border-slate-900 bg-slate-950/40 py-8 text-center text-xs text-slate-500 relative z-10">
+        <div className="flex items-center justify-center gap-4 mb-3">
+          <a href="https://github.com/Aryan689t" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">GitHub</a>
+          <a href="https://www.linkedin.com/in/tathagat-aryan-4993a1286" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">LinkedIn</a>
+          <a href="https://leetcode.com/u/Ary230/" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">LeetCode</a>
+          <a href="mailto:tathagataryan2006@gmail.com" className="hover:text-white transition-colors">Email</a>
+        </div>
         <p>&copy; {new Date().getFullYear()} Tathagat. All rights reserved. Credibility &amp; code-driven scrolling.</p>
       </footer>
     </div>
