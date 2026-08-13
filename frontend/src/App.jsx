@@ -217,13 +217,13 @@ function App() {
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden min-[900px]:flex items-center gap-1 bg-slate-950/40 p-1 rounded-full border border-white/5">
+          <nav className="hidden md:flex items-center gap-1 bg-slate-950/40 p-1 rounded-full border border-white/5">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleNavClick(item.id)}
                 aria-current={activeSection === item.id ? 'page' : undefined}
-                className={`inline-flex h-8 items-center justify-center rounded-full border border-transparent px-4 text-xs font-semibold tracking-wide transition-colors duration-200 ease-out ${
+                className={`inline-flex h-8 items-center justify-center rounded-full border border-transparent px-3 text-xs font-semibold tracking-wide transition-colors duration-200 ease-out ${
                   activeSection === item.id 
                     ? 'border-violet-400/20 bg-violet-500/10 text-violet-100 shadow-[0_0_12px_rgba(139,92,246,0.12)]'
                     : 'text-slate-400 hover:border-white/10 hover:bg-white/5 hover:text-slate-200'
@@ -235,7 +235,7 @@ function App() {
           </nav>
 
           {/* Resume Trigger (Desktop) */}
-          <div className="hidden min-[900px]:block">
+          <div className="hidden md:block">
             <button 
               onClick={() => handleNavClick('contact')}
               className="bg-white/5 hover:bg-white/10 px-4 py-2 rounded-lg text-xs font-bold border border-white/10 hover:border-purple-500/30 transition-all duration-300"
@@ -246,7 +246,7 @@ function App() {
 
           {/* Mobile Menu Icon */}
           <button 
-            className="min-[900px]:hidden p-2 text-slate-400 hover:text-white"
+            className="md:hidden p-2 text-slate-400 hover:text-white"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -260,7 +260,7 @@ function App() {
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="absolute top-20 left-0 right-0 bg-[#090d16]/95 border-b border-white/5 backdrop-blur-xl px-6 py-8 flex flex-col gap-4 min-[900px]:hidden z-40"
+              className="absolute top-20 left-0 right-0 bg-[#090d16]/95 border-b border-white/5 backdrop-blur-xl px-6 py-8 flex flex-col gap-4 md:hidden z-40"
             >
               {navItems.map((item) => (
                 <button
@@ -308,7 +308,7 @@ function App() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="font-display text-xl sm:text-3xl font-medium text-slate-300 tracking-wide max-w-2xl leading-relaxed"
             >
-              Full-stack developer building highly performant, AI-integrated web apps.
+              CSE student exploring full-stack development through projects, open source, and DSA.
             </motion.p>
 
             <motion.div 
@@ -360,7 +360,7 @@ function App() {
               Skills <span className="text-purple-500">&amp;</span> Expertise
             </h2>
             <p className="text-slate-400 text-sm max-w-md">
-              A curated technology stack optimized for building fast web portals and complex application servers.
+              The tools and technologies I'm building with.
             </p>
           </div>
 
