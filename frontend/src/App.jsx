@@ -217,7 +217,7 @@ function App() {
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden md:flex items-center gap-1 bg-slate-950/40 p-1 rounded-full border border-white/5">
+          <nav className="hidden  min-[900px]:flex items-center gap-1 bg-slate-950/40 p-1 rounded-full border border-white/5">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -246,7 +246,7 @@ function App() {
 
           {/* Mobile Menu Icon */}
           <button 
-            className="md:hidden p-2 text-slate-400 hover:text-white"
+            className="min-[900px]:hidden p-2 text-slate-400 hover:text-white"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -260,7 +260,7 @@ function App() {
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="absolute top-20 left-0 right-0 bg-[#090d16]/95 border-b border-white/5 backdrop-blur-xl px-6 py-8 flex flex-col gap-4 md:hidden z-40"
+              className="absolute top-20 left-0 right-0 bg-[#090d16]/95 border-b border-white/5 backdrop-blur-xl px-6 py-8 flex flex-col gap-4 min-[900px]:hidden z-40"
             >
               {navItems.map((item) => (
                 <button
