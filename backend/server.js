@@ -196,6 +196,13 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
+// Start a server for local development. Vercel imports the Express app directly,
+// so it must not create a second listener in that environment.
+if (process.env.VERCEL !== '1') {
+  app.listen(PORT, () => {
+    console.log(`Portfolio API listening on http://localhost:${PORT}`);
+  });
+}
 
 
 export default app;
